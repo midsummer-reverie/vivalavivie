@@ -142,6 +142,8 @@ export default function ManageCodes() {
       newFields[index] = { ...newFields[index], [field]: value, options: 'linear-gradient(90deg, #d8b4fe, #bae6fd)' };
     } else if (field === 'type' && value === 'unitless') {
       newFields[index] = { ...newFields[index], [field]: value, unitlessMin: 0, unitlessMax: 1, unitlessStep: 0.001, unitlessDefault: 0 };
+    } else if (field === 'type' && value === 'cssvarlist') {
+      newFields[index] = { ...newFields[index], [field]: value, cssVarPrefix: 'h', cssVarCountName: 'hn', cssVarMaxItems: 10, cssVarDefaults: 'var(--h-red)\nvar(--h-black)\nvar(--h-blue)', cssVarOptions: 'หัวใจสีแดง=var(--h-red)\nหัวใจสีดำ=var(--h-black)\nหัวใจสีฟ้า=var(--h-blue)' };
     } else {
       newFields[index] = { ...newFields[index], [field]: value };
     }
@@ -208,6 +210,9 @@ export default function ManageCodes() {
         }
         if (key === 'type' && value === 'unitless') {
           return { ...f, [key]: value, unitlessMin: 0, unitlessMax: 1, unitlessStep: 0.001, unitlessDefault: 0 };
+        }
+        if (key === 'type' && value === 'cssvarlist') {
+          return { ...f, [key]: value, cssVarPrefix: 'h', cssVarCountName: 'hn', cssVarMaxItems: 10, cssVarDefaults: 'var(--h-red)\nvar(--h-black)\nvar(--h-blue)', cssVarOptions: 'หัวใจสีแดง=var(--h-red)\nหัวใจสีดำ=var(--h-black)\nหัวใจสีฟ้า=var(--h-blue)' };
         }
         return { ...f, [key]: value };
       });
@@ -579,8 +584,27 @@ export default function ManageCodes() {
                   <option value="dropdown">📋 ตัวเลือก (Dropdown + พิมพ์เอง)</option>
                   <option value="dimension">📐 ขนาด / มิติ (Dimension)</option>
                   <option value="unitless">🔢 ตัวเลขไม่มีหน่วย (ทศนิยมละเอียด)</option>
+                  <option value="cssvarlist">🧩 รายการ CSS Variables (เพิ่มได้)</option>
                 </select>
               </div>
+
+              {field.type === 'cssvarlist' && (
+                <div className="form-group" style={{ marginTop: 16, padding: 12, borderRadius: 10, background: 'rgba(243,232,255,0.55)' }}>
+                  <label className="form-label">ตั้งค่ารายการ CSS Variables</label>
+                  <div className="form-grid-2">
+                    <label style={{ fontSize: '.8rem', color: '#6b21a8' }}>Prefix ของตัวแปร<input type="text" className="glass-input" value={field.cssVarPrefix ?? 'h'} onChange={e => handleCustomFieldChange(index, 'cssVarPrefix', e.target.value)} placeholder="h → --h1, --h2" /></label>
+                    <label style={{ fontSize: '.8rem', color: '#6b21a8' }}>ตัวแปรนับจำนวน<input type="text" className="glass-input" value={field.cssVarCountName ?? 'hn'} onChange={e => handleCustomFieldChange(index, 'cssVarCountName', e.target.value)} placeholder="hn → --hn" /></label>
+                    <label style={{ fontSize: '.8rem', color: '#6b21a8' }}>จำนวนสูงสุด (1–30)<input type="number" min="1" max="30" step="1" className="glass-input" value={field.cssVarMaxItems ?? 10} onChange={e => handleCustomFieldChange(index, 'cssVarMaxItems', Math.min(30, Math.max(1, Number(e.target.value) || 1)))} /></label>
+                  </div>
+                  <label style={{ display: 'block', marginTop: 10, fontSize: '.8rem', color: '#6b21a8' }}>ตัวเลือกใน Dropdown (ชื่อที่แสดง=ค่าที่ใส่)
+                    <textarea className="glass-input custom-scrollbar" rows={4} value={field.cssVarOptions ?? ''} onChange={e => handleCustomFieldChange(index, 'cssVarOptions', e.target.value)} placeholder={'หัวใจสีแดง=var(--h-red)\nหัวใจสีดำ=var(--h-black)'} />
+                  </label>
+                  <label style={{ display: 'block', marginTop: 10, fontSize: '.8rem', color: '#6b21a8' }}>ค่าเริ่มต้น (ใส่ค่าจากด้านขวา 1 บรรทัดต่อรายการ)
+                    <textarea className="glass-input custom-scrollbar" rows={3} value={field.cssVarDefaults ?? ''} onChange={e => handleCustomFieldChange(index, 'cssVarDefaults', e.target.value)} placeholder={'var(--h-red)\nvar(--h-black)\nvar(--h-blue)'} />
+                  </label>
+                  <div className="form-hint" style={{ marginTop: 6 }}>วางชื่อตัวแปรหลักไว้ใน style เช่น &lt;div style="**HEADER_STYLE**"&gt; ตัวนับและ --h1, --h2 จะถูกสร้างให้อัตโนมัติ</div>
+                </div>
+              )}
 
               {field.type === 'gradient' && (
                 <div className="form-group" style={{ marginTop: '16px', marginBottom: 0 }}>
@@ -725,13 +749,13 @@ export default function ManageCodes() {
                     {block.fields.map((field: any, fIndex: number) => (
                       <div key={field.id} style={{ display: 'flex', flexDirection: 'column', gap: '8px', background: '#fff', padding: '12px', borderRadius: '8px', border: '1px solid #e9d5ff', marginBottom: '8px' }}>
                         
-                        <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                        <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'flex-start' }}>
                           <div style={{ flex: '1 1 200px' }}>
                             <input type="text" value={field.label} onChange={(e) => handleUpdateBlockField(bIndex, fIndex, 'label', e.target.value)} placeholder="ชื่อป้ายกำกับ" className="glass-input" style={{ padding: '8px', fontSize: '0.85rem', marginBottom: '8px' }} />
                             <input type="text" value={field.variableName} onChange={(e) => handleUpdateBlockField(bIndex, fIndex, 'variableName', e.target.value)} placeholder="ตัวแปร (เช่น TEXT_1)" className="glass-input" style={{ padding: '8px', fontSize: '0.85rem', fontFamily: 'monospace' }} />
                             <input type="text" list={`block-field-sections-${block.id}`} value={field.sectionName || ''} onChange={(e) => handleUpdateBlockField(bIndex, fIndex, 'sectionName', e.target.value)} placeholder="Section (ถ้าต้องการจัดกลุ่ม)" className="glass-input" style={{ padding: '8px', fontSize: '0.85rem', marginTop: '8px' }} />
                           </div>
-                          <div style={{ flex: '0 0 160px' }}>
+                          <div style={{ flex: field.type === 'cssvarlist' ? '1 1 100%' : '0 0 160px', minWidth: 0 }}>
                             <select value={field.type} onChange={(e) => handleUpdateBlockField(bIndex, fIndex, 'type', e.target.value)} className="glass-input" style={{ padding: '8px', fontSize: '0.85rem', width: '100%' }}>
                               <option value="text">ข้อความสั้น</option>
                               <option value="richtext">กล่องข้อความ</option>
@@ -743,7 +767,23 @@ export default function ManageCodes() {
                               <option value="image_url">ภาพพื้นหลัง (+url)</option>
                               <option value="dimension">ขนาด / มิติ (Dimension)</option>
                               <option value="unitless">ตัวเลขไม่มีหน่วย (ทศนิยมละเอียด)</option>
+                              <option value="cssvarlist">รายการ CSS Variables (เพิ่มได้)</option>
                             </select>
+
+                            {field.type === 'cssvarlist' && (
+                              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10, marginTop: 10, padding: 12, borderRadius: 8, background: 'rgba(243,232,255,0.65)', width: '100%', boxSizing: 'border-box' }}>
+                                <label style={{ fontSize: '.75rem', color: '#6b21a8' }}>Prefix<input type="text" value={field.cssVarPrefix ?? 'h'} onChange={e => handleUpdateBlockField(bIndex, fIndex, 'cssVarPrefix', e.target.value)} className="glass-input" style={{ padding: 7, fontSize: '.85rem', marginTop: 4 }} /></label>
+                                <label style={{ fontSize: '.75rem', color: '#6b21a8' }}>ตัวแปรนับจำนวน<input type="text" value={field.cssVarCountName ?? 'hn'} onChange={e => handleUpdateBlockField(bIndex, fIndex, 'cssVarCountName', e.target.value)} className="glass-input" style={{ padding: 7, fontSize: '.85rem', marginTop: 4 }} /></label>
+                                <label style={{ fontSize: '.75rem', color: '#6b21a8' }}>จำนวนสูงสุด (1–30)<input type="number" min="1" max="30" step="1" value={field.cssVarMaxItems ?? 10} onChange={e => handleUpdateBlockField(bIndex, fIndex, 'cssVarMaxItems', Math.min(30, Math.max(1, Number(e.target.value) || 1)))} className="glass-input" style={{ padding: 7, fontSize: '.85rem', marginTop: 4 }} /></label>
+                                <label style={{ fontSize: '.75rem', color: '#6b21a8', gridColumn: '1 / -1' }}>ตัวเลือก Dropdown (ชื่อที่เห็น=ค่าที่ใส่)
+                                  <textarea value={field.cssVarOptions ?? ''} onChange={e => handleUpdateBlockField(bIndex, fIndex, 'cssVarOptions', e.target.value)} placeholder={'หัวใจสีแดง=var(--h-red)\nหัวใจสีดำ=var(--h-black)'} className="glass-input custom-scrollbar" rows={5} style={{ padding: 9, fontSize: '.85rem', marginTop: 4, width: '100%', boxSizing: 'border-box', lineHeight: 1.5 }} />
+                                </label>
+                                <label style={{ fontSize: '.75rem', color: '#6b21a8', gridColumn: '1 / -1' }}>ค่าเริ่มต้น (ค่าจากด้านขวา 1 บรรทัดต่อรายการ)
+                                  <textarea value={field.cssVarDefaults ?? ''} onChange={e => handleUpdateBlockField(bIndex, fIndex, 'cssVarDefaults', e.target.value)} placeholder={'var(--h-red)\nvar(--h-black)'} className="glass-input custom-scrollbar" rows={3} style={{ padding: 9, fontSize: '.85rem', marginTop: 4, width: '100%', boxSizing: 'border-box', lineHeight: 1.5 }} />
+                                </label>
+                                <span style={{ fontSize: '.72rem', color: '#6b21a8', gridColumn: '1 / -1' }}>ใช้ Placeholder ใน style เช่น **HEADER_STYLE**</span>
+                              </div>
+                            )}
                             
                             {/* 🌟 2. ปรับปรุง UI Dropdown (Blocks) ให้รองรับการเคาะบรรทัดและใส่ค่าว่าง */}
                             {field.type === 'dropdown' && (

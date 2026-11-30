@@ -772,13 +772,55 @@ const getUnitlessSettings = (field: any) => {
   return { min, max, step, defaultValue };
 };
 
+const getCssVarListSettings = (field: any) => {
+  const cleanName = (value: any, fallback: string) => {
+    const cleaned = String(value ?? '').replace(/^--/, '').trim();
+    return /^[a-zA-Z_][a-zA-Z0-9_-]*$/.test(cleaned) ? cleaned : fallback;
+  };
+  const parsedMax = Number(field.cssVarMaxItems);
+  const maxItems = Number.isFinite(parsedMax) ? Math.min(30, Math.max(1, Math.floor(parsedMax))) : 10;
+  const prefix = cleanName(field.cssVarPrefix, 'h');
+  const countName = cleanName(field.cssVarCountName, `${prefix}n`);
+  const options = typeof field.cssVarOptions === 'string'
+    ? field.cssVarOptions.split(/\r?\n/).map((line: string) => {
+        const separator = line.indexOf('=');
+        if (separator < 0) return null;
+        const label = line.slice(0, separator).trim();
+        const value = line.slice(separator + 1).trim();
+        return label && value ? { label, value } : null;
+      }).filter(Boolean)
+    : [];
+  const defaults = typeof field.cssVarDefaults === 'string'
+    ? field.cssVarDefaults.split(/\r?\n/).map((value: string) => value.trim()).filter(Boolean).slice(0, maxItems)
+    : [];
+  return { prefix, countName, maxItems, defaults, options };
+};
+
+const buildCssVarListStyle = (field: any, value: any) => {
+  const { prefix, countName, maxItems, defaults } = getCssVarListSettings(field);
+  const source = Array.isArray(value) ? value : value === undefined || value === null ? defaults : [];
+  const items = source.map((entry: any) => String(entry ?? '').trim()).filter(Boolean).slice(0, maxItems);
+  const declarations = [`--${countName}:${items.length}`, ...items.map((entry: string, index: number) => `--${prefix}${index + 1}:${entry}`)];
+  return `${declarations.join('; ')};`;
+};
+
 const applyUnitlessDefaults = (fields: any[], values: Record<string, any> = {}) => {
   const next = { ...values };
   (Array.isArray(fields) ? fields : []).forEach(field => {
-    if (field?.type !== 'unitless') return;
     const value = next[field.variableName];
-    if (value === undefined || value === null || value === '') {
-      next[field.variableName] = String(getUnitlessSettings(field).defaultValue);
+    if (field?.type === 'unitless') {
+      if (value === undefined || value === null || value === '') {
+        next[field.variableName] = String(getUnitlessSettings(field).defaultValue);
+      }
+    } else if (field?.type === 'cssvarlist') {
+      const { maxItems, defaults } = getCssVarListSettings(field);
+      if (value === undefined || value === null) {
+        next[field.variableName] = defaults;
+      } else if (Array.isArray(value)) {
+        next[field.variableName] = value.slice(0, maxItems).map(entry => String(entry ?? ''));
+      } else {
+        next[field.variableName] = defaults;
+      }
     }
   });
   return next;
@@ -830,6 +872,44 @@ function UnitlessFieldEditor({ field, val, onChange }: {
         />
       </div>
       <small style={{ color: 'var(--color-secondary)', fontSize: '.72rem' }}>ไม่มีหน่วย · {min} ถึง {max} · ขั้นละ {step}</small>
+    </div>
+  );
+}
+
+function CssVarListFieldEditor({ field, val, onChange }: {
+  field: any;
+  val: any;
+  onChange: (value: string[]) => void;
+}) {
+  const { prefix, countName, maxItems, defaults, options } = getCssVarListSettings(field);
+  const items: string[] = (Array.isArray(val) ? val : defaults).slice(0, maxItems).map((entry: any) => String(entry ?? ''));
+  const generatedStyle = buildCssVarListStyle(field, items);
+
+  return (
+    <div className="field-group">
+      <label className="field-label">{field.label}</label>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 7, padding: 10, border: '1px solid var(--color-accent-light)', borderRadius: 10, background: 'rgba(255,255,255,0.45)' }}>
+        {items.map((item, index) => (
+          <div key={`${field.variableName}_${index}`} style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+            <code style={{ minWidth: 48, color: 'var(--color-primary)', fontSize: '0.78rem' }}>--{prefix}{index + 1}</code>
+            {options.length > 0 ? (
+              <select className="glass-input" value={item} onChange={event => onChange(items.map((current, itemIndex) => itemIndex === index ? event.target.value : current))}>
+                {!options.some((option: any) => option.value === item) && <option value={item}>{item || '— เลือกค่า —'}</option>}
+                <option value="" disabled>เลือกค่า</option>
+                {options.map((option: any, optionIndex: number) => <option key={`${option.value}-${optionIndex}`} value={option.value}>{option.label}</option>)}
+              </select>
+            ) : (
+              <input type="text" className="glass-input" value={item} placeholder="var(--h-red) หรือ #ff0000" onChange={event => onChange(items.map((current, itemIndex) => itemIndex === index ? event.target.value : current))} />
+            )}
+            <button type="button" className="tool-btn" onClick={() => onChange(items.filter((_, itemIndex) => itemIndex !== index))} title={`ลบ --${prefix}${index + 1}`} style={{ color: 'var(--danger)' }}>ลบ</button>
+          </div>
+        ))}
+        <button type="button" className="tool-btn" onClick={() => onChange([...items, ''])} disabled={items.length >= maxItems} style={{ alignSelf: 'flex-start' }}>＋ เพิ่มรายการ ({items.length}/{maxItems})</button>
+        <div style={{ overflowWrap: 'anywhere', padding: '6px 8px', borderRadius: 6, background: 'rgba(46,16,101,0.06)' }}>
+          <span style={{ display: 'block', color: '#71717a', fontSize: '0.68rem', marginBottom: 3 }}>ตัวแปรที่จะใส่ใน style (ตัวนับ: --{countName})</span>
+          <code style={{ color: '#4c1d95', fontSize: '0.7rem' }}>{generatedStyle}</code>
+        </div>
+      </div>
     </div>
   );
 }
@@ -1277,6 +1357,8 @@ const sharedDraftToken = searchParams?.get('share'); // รับค่าจา
           initial[field.variableName] = getDropdownFirstOption(field.options);
         } else if (field.type === 'unitless') {
           initial[field.variableName] = String(getUnitlessSettings(field).defaultValue);
+        } else if (field.type === 'cssvarlist') {
+          initial[field.variableName] = getCssVarListSettings(field).defaults;
         } else {
           initial[field.variableName] = ""; 
         }
@@ -1525,6 +1607,8 @@ const sharedDraftToken = searchParams?.get('share'); // รับค่าจา
           newBlock.values[f.variableName] = getDropdownFirstOption(f.options);
         } else if (f.type === 'unitless') {
           newBlock.values[f.variableName] = String(getUnitlessSettings(f).defaultValue);
+        } else if (f.type === 'cssvarlist') {
+          newBlock.values[f.variableName] = getCssVarListSettings(f).defaults;
         } else {
           newBlock.values[f.variableName] = "";
         }
@@ -1783,6 +1867,8 @@ const sharedDraftToken = searchParams?.get('share'); // รับค่าจา
           if (field.type === 'unitless') {
             const { defaultValue } = getUnitlessSettings(field);
             textVal = textVal === undefined || textVal === null || textVal === '' ? String(defaultValue) : String(textVal);
+          } else if (field.type === 'cssvarlist') {
+            textVal = buildCssVarListStyle(field, textVal);
           } else if (textVal === undefined || textVal === null || textVal === "") {
             textVal = name;
           } else if (field.type === 'richtext' || field.type === 'roleplay') {
@@ -2290,6 +2376,9 @@ const sharedDraftToken = searchParams?.get('share'); // รับค่าจา
     }
     if (field.type === 'unitless') {
       return <UnitlessFieldEditor key={refKey} field={field} val={val} onChange={onChange} />;
+    }
+    if (field.type === 'cssvarlist') {
+      return <CssVarListFieldEditor key={refKey} field={field} val={val} onChange={onChange} />;
     }
     return (
       <div key={refKey} className="field-group">

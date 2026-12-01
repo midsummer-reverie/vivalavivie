@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { CodesThemeToggle } from '@/components/CodesThemeToggle';
 
 type CodeType = {
   id: string;
@@ -398,6 +399,7 @@ export default function CodesShowcase() {
         '--radius-md': '12px',
       } as React.CSSProperties}
     >
+      <CodesThemeToggle />
       <style dangerouslySetInnerHTML={{ __html: `
         @import url('https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;600;700&display=swap');
 

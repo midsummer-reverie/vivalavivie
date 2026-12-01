@@ -4,6 +4,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallba
 import { useParams, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { UnicodePicker } from '@/components/UnicodePicker';
+import { CodesThemeToggle } from '@/components/CodesThemeToggle';
 
 // ============================================================
 // 🖥️ ScaledPreview: จำลองหน้าจอ Desktop จริง แล้วย่อทั้ง iframe
@@ -2436,6 +2437,7 @@ const sharedDraftToken = searchParams?.get('share'); // รับค่าจา
 
   return (
     <div className="code-detail-wrapper" style={themeVars}>
+      <CodesThemeToggle />
       <style dangerouslySetInnerHTML={{ __html: `
         @import url('https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;600;700&display=swap');
         
@@ -2681,7 +2683,7 @@ const sharedDraftToken = searchParams?.get('share'); // รับค่าจา
               <div className="left-panel-inner custom-scrollbar">
                 <div className="left-panel-content">
                   
-                  <div style={{ display: 'flex', background: 'rgba(255,255,255,0.4)', borderRadius: '10px', padding: '2px', border: '1px solid var(--glass-border)', marginBottom: '8px', flexShrink: 0 }}>
+                  <div className="mode-switch-group" style={{ display: 'flex', background: 'rgba(255,255,255,0.4)', borderRadius: '10px', padding: '2px', border: '1px solid var(--glass-border)', marginBottom: '8px', flexShrink: 0 }}>
                     <button className={`m-toggle-btn ${editMode === 'original' ? 'active' : ''}`} onClick={() => handleModeSwitch('original', viewMode)} style={{ fontSize: '0.8rem', padding: '6px' }}>👀 ดูตัวอย่าง</button>
                     <button className={`m-toggle-btn ${editMode === 'customize' ? 'active' : ''}`} onClick={() => handleModeSwitch('customize', viewMode)} style={{ fontSize: '0.8rem', padding: '6px' }}>{code.isLocked && !isUnlocked ? "🔒 ปรับแต่ง" : "✍️ ปรับแต่ง"}</button>
                   </div>
@@ -2777,7 +2779,7 @@ const sharedDraftToken = searchParams?.get('share'); // รับค่าจา
                       </div>
 
                       <div style={{ marginTop: '24px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                        <div style={{ background: '#fee2e2', border: '1px solid #fca5a5', borderRadius: '12px', padding: '16px' }}>
+                        <div className="info-panel terms-panel" style={{ background: '#fee2e2', border: '1px solid #fca5a5', borderRadius: '12px', padding: '16px' }}>
                           <h4 style={{ margin: '0 0 8px 0', color: '#b91c1c', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
                             <span>⚠️</span> Terms of Use
                           </h4>
@@ -2788,7 +2790,7 @@ const sharedDraftToken = searchParams?.get('share'); // รับค่าจา
                           </ul>
                         </div>
 
-                        <div style={{ background: '#fef9c3', border: '1px solid #fde047', borderRadius: '12px', padding: '16px' }}>
+                        <div className="info-panel recommendation-panel" style={{ background: '#fef9c3', border: '1px solid #fde047', borderRadius: '12px', padding: '16px' }}>
                           <h4 style={{ margin: '0 0 8px 0', color: '#854d0e', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
                             <span>💡</span> คำแนะนำ
                           </h4>
@@ -2798,7 +2800,7 @@ const sharedDraftToken = searchParams?.get('share'); // รับค่าจา
                           </ul>
                         </div>
 
-                        <div style={{ background: 'rgba(216, 180, 254, 0.2)', border: '1px solid var(--color-accent-light)', borderRadius: '12px', padding: '16px' }}>
+                        <div className="info-panel support-panel" style={{ background: 'rgba(216, 180, 254, 0.2)', border: '1px solid var(--color-accent-light)', borderRadius: '12px', padding: '16px' }}>
                           <h4 style={{ margin: '0 0 8px 0', color: 'var(--color-primary)', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
                             <span>💬</span> พบปัญหาการใช้งาน?
                           </h4>

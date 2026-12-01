@@ -4,6 +4,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { CodesThemeToggle } from '@/components/CodesThemeToggle';
 
 type CodeType = {
   id: string;
@@ -327,6 +328,7 @@ export default function ManageCodes() {
 
   return (
     <div className="manage-page-wrapper">
+      <CodesThemeToggle />
       <style dangerouslySetInnerHTML={{ __html: `
         @import url('https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;600;700&display=swap');
         .manage-page-wrapper { min-height: 100vh; padding: 4vw; font-family: 'Google Sans', sans-serif; color: #2e1065; background: radial-gradient(circle at 15% 20%, #e9d5ff 0%, transparent 50%), radial-gradient(circle at 85% 80%, #bae6fd 0%, transparent 50%), linear-gradient(135deg, #f3e8ff 0%, #e0f2fe 100%); background-attachment: fixed; }

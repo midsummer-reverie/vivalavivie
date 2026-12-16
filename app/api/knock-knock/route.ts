@@ -1,0 +1,82 @@
+import { randomUUID } from "node:crypto";
+import { neon } from "@neondatabase/serverless";
+import { NextResponse } from "next/server";
+
+async function getDatabase() {
+  if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is not configured");
+  const sql = neon(process.env.DATABASE_URL);
+  await sql`
+    CREATE TABLE IF NOT EXISTS "KnockKnockParticipants" (
+      id TEXT PRIMARY KEY,
+      "displayName" TEXT NOT NULL,
+      "normalizedName" TEXT NOT NULL UNIQUE,
+      fairy TEXT NOT NULL,
+      "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `;
+  return sql;
+}
+
+const fairies = new Set(["Hearth", "Wander", "Reverie", "Still", "Wish"]);
+
+function normalizeName(value: string) {
+  return value.normalize("NFKC").trim().replace(/\s+/g, " ");
+}
+
+export async function GET() {
+  try {
+    const sql = await getDatabase();
+    const participants = await sql`
+      SELECT id, "displayName", fairy, "createdAt"
+      FROM "KnockKnockParticipants"
+      ORDER BY "createdAt" DESC
+    `;
+    return NextResponse.json({ participants });
+  } catch (error) {
+    console.error("Knock Knock roster error:", error);
+    return NextResponse.json({ error: "ไม่สามารถโหลดรายชื่อได้" }, { status: 500 });
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const body = await request.json();
+    const displayName = typeof body?.displayName === "string" ? normalizeName(body.displayName) : "";
+    if (displayName.length < 1 || displayName.length > 32) {
+      return NextResponse.json({ error: "กรุณาใช้ Display Name ความยาว 1–32 ตัวอักษร" }, { status: 400 });
+    }
+
+    const normalizedName = displayName.toLocaleLowerCase("th-TH");
+    const sql = await getDatabase();
+
+    if (body.action === "check") {
+      const existing = await sql`
+        SELECT 1 FROM "KnockKnockParticipants"
+        WHERE "normalizedName" = ${normalizedName}
+        LIMIT 1
+      `;
+      return NextResponse.json({ available: existing.length === 0 });
+    }
+
+    if (body.action !== "save" || typeof body.fairy !== "string" || !fairies.has(body.fairy)) {
+      return NextResponse.json({ error: "ข้อมูลผลลัพธ์ไม่ถูกต้อง" }, { status: 400 });
+    }
+
+    try {
+      const participant = await sql`
+        INSERT INTO "KnockKnockParticipants" (id, "displayName", "normalizedName", fairy)
+        VALUES (${randomUUID()}, ${displayName}, ${normalizedName}, ${body.fairy})
+        RETURNING id, "displayName", fairy, "createdAt"
+      `;
+      return NextResponse.json({ participant: participant[0] }, { status: 201 });
+    } catch (error) {
+      if (typeof error === "object" && error !== null && "code" in error && error.code === "23505") {
+        return NextResponse.json({ error: "Display Name นี้มีผู้ใช้แล้ว กรุณาเลือกชื่ออื่น" }, { status: 409 });
+      }
+      throw error;
+    }
+  } catch (error) {
+    console.error("Knock Knock participant error:", error);
+    return NextResponse.json({ error: "ไม่สามารถบันทึกผลได้ กรุณาลองใหม่อีกครั้ง" }, { status: 500 });
+  }
+}

@@ -14,6 +14,12 @@ async function getDatabase() {
       "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `;
+  await sql`
+    CREATE TABLE IF NOT EXISTS "KnockKnockTieRotations" (
+      "tieKey" TEXT PRIMARY KEY,
+      "nextIndex" INTEGER NOT NULL DEFAULT 0 CHECK ("nextIndex" >= 0)
+    )
+  `;
   return sql;
 }
 
@@ -58,16 +64,46 @@ export async function POST(request: Request) {
       return NextResponse.json({ available: existing.length === 0 });
     }
 
-    if (body.action !== "save" || typeof body.fairy !== "string" || !fairies.has(body.fairy)) {
+    if (body.action !== "save" || !body.scores || typeof body.scores !== "object") {
       return NextResponse.json({ error: "ข้อมูลผลลัพธ์ไม่ถูกต้อง" }, { status: 400 });
     }
 
+    const scores = Object.fromEntries([...fairies].map((fairy) => [fairy, body.scores[fairy]])) as Record<string, number>;
+    const scoreValues = Object.values(scores);
+    if (scoreValues.some((score) => !Number.isInteger(score) || score < 0 || score > 5) || scoreValues.reduce((sum, score) => sum + score, 0) !== 5) {
+      return NextResponse.json({ error: "คะแนนคำตอบไม่ถูกต้อง" }, { status: 400 });
+    }
+    const highestScore = Math.max(...scoreValues);
+    const tiedFairies = ["Hearth", "Wander", "Reverie", "Still", "Wish"].filter((fairy) => scores[fairy] === highestScore);
+
     try {
-      const participant = await sql`
-        INSERT INTO "KnockKnockParticipants" (id, "displayName", "normalizedName", fairy)
-        VALUES (${randomUUID()}, ${displayName}, ${normalizedName}, ${body.fairy})
-        RETURNING id, "displayName", fairy, "createdAt"
-      `;
+      let participant;
+      if (tiedFairies.length === 1) {
+        participant = await sql`
+          INSERT INTO "KnockKnockParticipants" (id, "displayName", "normalizedName", fairy)
+          VALUES (${randomUUID()}, ${displayName}, ${normalizedName}, ${tiedFairies[0]})
+          RETURNING id, "displayName", fairy, "createdAt"
+        `;
+      } else {
+        const tieKey = tiedFairies.join("|");
+        const tieCases = tiedFairies.map((fairy, index) => `WHEN ${index} THEN '${fairy}'`).join(" ");
+        participant = await sql`
+          WITH rotation AS (
+            INSERT INTO "KnockKnockTieRotations" ("tieKey", "nextIndex")
+            VALUES (${tieKey}, 1)
+            ON CONFLICT ("tieKey") DO UPDATE
+              SET "nextIndex" = "KnockKnockTieRotations"."nextIndex" + 1
+            RETURNING "nextIndex" - 1 AS turn
+          ), chosen AS (
+            SELECT CASE (rotation.turn % ${tiedFairies.length}) ${sql.unsafe(tieCases)} END AS fairy
+            FROM rotation
+          )
+          INSERT INTO "KnockKnockParticipants" (id, "displayName", "normalizedName", fairy)
+          SELECT ${randomUUID()}, ${displayName}, ${normalizedName}, chosen.fairy
+          FROM chosen
+          RETURNING id, "displayName", fairy, "createdAt"
+        `;
+      }
       return NextResponse.json({ participant: participant[0] }, { status: 201 });
     } catch (error) {
       if (typeof error === "object" && error !== null && "code" in error && error.code === "23505") {

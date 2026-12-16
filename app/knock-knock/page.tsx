@@ -31,6 +31,7 @@ export default function KnockKnockPage() {
   const [step, setStep] = useState(-1);
   const [answers, setAnswers] = useState<number[]>([]);
   const [showResult, setShowResult] = useState(false);
+  const [resolvedWinner, setResolvedWinner] = useState<string | null>(null);
   const [displayName, setDisplayName] = useState("");
   const [nameError, setNameError] = useState("");
   const [isCheckingName, setIsCheckingName] = useState(false);
@@ -40,7 +41,7 @@ export default function KnockKnockPage() {
     answers.forEach((answer, i) => { if (answer >= 0) score[mapping[i][answer]] += 1; });
     return score;
   }, [answers]);
-  const winner = Object.keys(totals).sort((a, b) => totals[b] - totals[a])[0];
+  const winner = resolvedWinner ?? Object.keys(totals).sort((a, b) => totals[b] - totals[a])[0];
   const choose = (i: number) => { const next = [...answers]; next[step] = i; setAnswers(next); };
   const beginQuiz = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -76,7 +77,7 @@ export default function KnockKnockPage() {
       const response = await fetch("/api/knock-knock", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "save", displayName, fairy: winner }),
+        body: JSON.stringify({ action: "save", displayName, scores: totals }),
       });
       const data = await response.json();
       if (response.status === 409) {
@@ -85,6 +86,7 @@ export default function KnockKnockPage() {
         return;
       }
       if (!response.ok) throw new Error(data.error || "บันทึกผลไม่สำเร็จ");
+      setResolvedWinner(data.participant.fairy);
       setShowResult(true);
     } catch (error) {
       setNameError(error instanceof Error ? error.message : "บันทึกผลไม่สำเร็จ กรุณาลองใหม่");
@@ -93,7 +95,7 @@ export default function KnockKnockPage() {
     }
   };
 
-  const finish = () => { setAnswers([]); setStep(-1); setShowResult(false); setDisplayName(""); setNameError(""); };
+  const finish = () => { setAnswers([]); setStep(-1); setShowResult(false); setResolvedWinner(null); setDisplayName(""); setNameError(""); };
 
   const avatar = showResult ? results[winner].image : results[order[Math.max(step, 0) % 5]].image;
   const title = showResult ? "The Door Opens" : step < 0 ? "Knock, Knock!" : questions[step].en;

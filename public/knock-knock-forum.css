@@ -1,0 +1,67 @@
+/* Knock, Knock! forum reply card */
+.kk-forum-card {
+  --kk-accent: #a94f3a;
+  --kk-accent-dark: #75422f;
+  --kk-soft: #f5e0d7;
+  box-sizing: border-box;
+  width: 80%;
+  margin: auto;
+  padding: clamp(.8rem, 2vw, 1.8rem);
+  border: clamp(2px, .2vw, 4px) solid #bd9270;
+  border-radius: clamp(1rem, 2vw, 2rem);
+  background: #fff8e9;
+  box-shadow: 0 .45vw 0 #e2cfb2, 0 1vw 2.5vw #58391d20;
+  color: #563a2c;
+  font-family: "Mali", "Noto Sans Thai", sans-serif;
+  font-size: clamp(.8rem, 1.05vw, 1.05rem);
+  line-height: 1.8;
+}
+
+.kk-forum-card *,
+.kk-forum-card *::before,
+.kk-forum-card *::after { box-sizing: border-box; }
+.kk-forum-card[data-fairy="hearth"] { --kk-accent: #a94f3a; --kk-accent-dark: #75422f; --kk-soft: #f5e0d7; }
+.kk-forum-card[data-fairy="wander"] { --kk-accent: #68754a; --kk-accent-dark: #4b5a34; --kk-soft: #e9efda; }
+.kk-forum-card[data-fairy="reverie"] { --kk-accent: #89618a; --kk-accent-dark: #644765; --kk-soft: #f0e5f1; }
+.kk-forum-card[data-fairy="still"] { --kk-accent: #687d91; --kk-accent-dark: #4b6074; --kk-soft: #e4edf2; }
+.kk-forum-card[data-fairy="wish"] { --kk-accent: #ad8144; --kk-accent-dark: #795a2e; --kk-soft: #f6ebd2; }
+
+.kk-forum-card__header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .45vw;
+  margin: 0 0 1.2vw;
+  padding: clamp(.7rem, 1.4vw, 1.3rem);
+  border: clamp(1px, .15vw, 3px) solid color-mix(in srgb, var(--kk-accent) 48%, white);
+  border-radius: clamp(.8rem, 1.4vw, 1.4rem);
+  background: linear-gradient(135deg, var(--kk-soft), #fffdf6 72%);
+  text-align: center;
+}
+
+.kk-forum-card__images { display: flex; align-items: center; justify-content: center; gap: 1.8vw; margin: 0 auto .3vw; }
+.kk-forum-card__logo { display: block; width: clamp(7rem, 22vw, 19rem); height: auto; object-fit: contain; }
+.kk-forum-card__fairy { display: block; width: clamp(4.5rem, 12vw, 10rem); height: clamp(5.5rem, 16vw, 13rem); object-fit: contain; filter: drop-shadow(0 .45vw .4vw #56391d30); }
+.kk-forum-card__eyebrow { color: var(--kk-accent); font-size: clamp(.65rem, .8vw, .85rem); font-weight: 700; letter-spacing: .12em; }
+.kk-forum-card__title { color: var(--kk-accent-dark); font-size: clamp(1.1rem, 1.7vw, 1.8rem); font-weight: 700; line-height: 1.5; }
+.kk-forum-card__sub { display: block; color: #745b45; font-size: .68em; font-weight: 500; }
+
+.kk-forum-card__section { margin-top: .9vw; padding: clamp(.65rem, 1.1vw, 1rem); border: clamp(1px, .12vw, 2px) dashed color-mix(in srgb, var(--kk-accent) 44%, white); border-radius: clamp(.7rem, 1.2vw, 1.2rem); background: color-mix(in srgb, var(--kk-soft) 48%, white); }
+.kk-forum-card__heading { display: flex; align-items: center; gap: .5em; margin: 0 0 .6em; color: var(--kk-accent); font-size: clamp(.95rem, 1.25vw, 1.25rem); font-weight: 700; }
+.kk-forum-card__heading::before { content: "✦"; color: var(--kk-accent); }
+.kk-forum-card__list { display: grid; gap: .45vw; }
+.kk-forum-card__item { display: flex; align-items: center; justify-content: space-between; gap: 1em; padding: .45em .75em; border: 1px solid color-mix(in srgb, var(--kk-accent) 23%, white); border-radius: clamp(.5rem, .8vw, .8rem); background: #fffdf7; }
+.kk-forum-card__label { min-width: 0; color: #684a35; }
+.kk-forum-card__link { flex: 0 0 auto; padding: .25em .8em; border: 1px solid var(--kk-accent-dark); border-radius: 999px; background: var(--kk-accent-dark); font-size: .9em; font-weight: 700; white-space: nowrap; }
+.kk-forum-card__missing { color: #9c8a76; font-size: .9em; }
+
+@media (max-width: 680px) {
+  .kk-forum-card { width: 80%; margin: auto; padding: 3vw; border-radius: 3vw; }
+  .kk-forum-card__header { gap: 1vw; margin-bottom: 2vw; padding: 2.5vw; border-radius: 2.5vw; }
+  .kk-forum-card__images { gap: 2vw; }
+  .kk-forum-card__logo { width: 30vw; }
+  .kk-forum-card__fairy { width: 17vw; height: 23vw; }
+  .kk-forum-card__section { margin-top: 1.5vw; padding: 2vw; border-radius: 2vw; }
+  .kk-forum-card__list { gap: 1vw; }
+  .kk-forum-card__item { align-items: flex-start; flex-direction: column; gap: .3em; padding: 1.2vw 1.7vw; }
+}

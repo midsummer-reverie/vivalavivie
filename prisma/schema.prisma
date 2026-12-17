@@ -43,6 +43,11 @@ model KnockKnockParticipant {
   displayName   String
   normalizedName String  @unique
   fairy         String
+  completedMissions Int[] @default([])
+  questionLinks     String[] @default([])
+  eggLink           String?
+  missionLinks      String[] @default([])
+  fairyLink         String?
   createdAt     DateTime @default(now())
 
   @@map("KnockKnockParticipants")

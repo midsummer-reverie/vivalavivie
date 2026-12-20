@@ -103,9 +103,9 @@ export default function KnockKnockFairyPage() {
               <h1>{fairy.icon} {fairy.name}</h1>
               <div className="kk-bubble">{fairy.copy}</div>
             </div>
-            {participant.fairyLink ? <div className="kk-fairy-reaction-saved" role="status">บันทึกลิงก์รีแอคกับภูติแล้ว · <a href={participant.fairyLink} target="_blank" rel="noopener noreferrer">เปิดลิงก์ ↗</a><button className="kk-primary kk-fairy-copy-code" type="button" onClick={() => void copyForumCode()}>{copiedForumCode ? "คัดลอกฟอร์มแล้ว ✓" : "คัดลอกฟอร์มส่งกระทู้"}</button></div> : <form className="kk-stage-link-form kk-fairy-reaction-form" onSubmit={saveFairyLink}>
-              <div className="kk-bubble">นี่คือภูติที่ได้พบแล้ว ✨ หากมีโรลเพลย์รีแอคกับภูตตัวนี้ วางลิงก์และกดบันทึกได้เลย</div>
-              <label className="kk-link-label" htmlFor="fairy-roleplay-link">ลิงก์โรลเพลย์รีแอคกับภูติ <b>จำเป็น</b></label>
+            {participant.fairyLink ? <div className="kk-fairy-reaction-saved" role="status">บันทึกลิงก์รีแอคกับภูตแล้ว · <a href={participant.fairyLink} target="_blank" rel="noopener noreferrer">เปิดลิงก์ ↗</a><button className="kk-primary kk-fairy-copy-code" type="button" onClick={() => void copyForumCode()}>{copiedForumCode ? "คัดลอกฟอร์มแล้ว ✓" : "คัดลอกฟอร์มส่งกระทู้"}</button></div> : <form className="kk-stage-link-form kk-fairy-reaction-form" onSubmit={saveFairyLink}>
+              <div className="kk-bubble">นี่คือภูตที่ได้พบแล้ว ✨ หากมีโรลเพลย์รีแอคกับภูตตัวนี้ วางลิงก์และกดบันทึกได้เลย</div>
+              <label className="kk-link-label" htmlFor="fairy-roleplay-link">ลิงก์โรลเพลย์รีแอคกับภูต <b>จำเป็น</b></label>
               <input className="kk-link-input" id="fairy-roleplay-link" type="url" required placeholder="https://…" value={fairyLink} onChange={(event) => setFairyLink(event.target.value)} />
               {message && <p className="kk-error" role="alert">{message}</p>}
               <button className="kk-primary" type="submit" disabled={saving || !/^https?:\/\/.+/.test(fairyLink.trim())}>{saving ? "กำลังบันทึก…" : "บันทึกลิงก์รีแอค"}</button>

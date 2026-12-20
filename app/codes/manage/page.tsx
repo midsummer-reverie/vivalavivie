@@ -527,10 +527,6 @@ export default function ManageCodes() {
 
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
             <h3 className="section-title" style={{ marginBottom: 12 }}>🛠️ กำหนดจุดที่ให้ผู้ใช้ปรับแต่ง (Custom Fields)</h3>
-            <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
-              <button type="button" className="btn-add" style={{ margin: 0 }} onClick={() => addCustomField()}>+ เพิ่มตัวแปร</button>
-              <button type="button" className="btn-add" style={{ margin: 0, background: '#7c3aed' }} onClick={addCustomSection}>+ เพิ่ม Section</button>
-            </div>
           </div>
           <datalist id="custom-field-sections">
             {getSectionNames(formData.customFields).map(sectionName => <option key={sectionName} value={sectionName} />)}
@@ -588,6 +584,15 @@ export default function ManageCodes() {
                   <option value="unitless">🔢 ตัวเลขไม่มีหน่วย (ทศนิยมละเอียด)</option>
                   <option value="cssvarlist">🧩 รายการ CSS Variables (เพิ่มได้)</option>
                 </select>
+              </div>
+
+              <div style={{ marginTop: 12, padding: 10, borderRadius: 8, background: 'rgba(243,232,255,0.55)' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: '.85rem', color: '#6b21a8', fontWeight: 600 }}>
+                  <input type="checkbox" checked={field.showEmptyFallback === true} onChange={e => handleCustomFieldChange(index, 'showEmptyFallback', e.target.checked)} />
+                  แสดงข้อความแทนค่าว่าง
+                </label>
+                {field.showEmptyFallback === true && <input type="text" className="glass-input" style={{ marginTop: 8 }} value={field.emptyFallback ?? ''} onChange={e => handleCustomFieldChange(index, 'emptyFallback', e.target.value)} placeholder="ข้อความที่จะแสดงเมื่อยังไม่ได้กรอก" />}
+                <div className="form-hint" style={{ marginTop: 5 }}>ใช้ได้กับตัวแปรทุกประเภท รวมถึงตัวแปรใน Block</div>
               </div>
 
               {field.type === 'cssvarlist' && (
@@ -688,6 +693,10 @@ export default function ManageCodes() {
               </div>
             </div>
           ))}
+          <div style={{ display: 'flex', justifyContent: 'center', gap: 10, flexWrap: 'wrap', marginTop: 12, marginBottom: 8 }}>
+            <button type="button" className="btn-add" style={{ margin: 0 }} onClick={() => addCustomField()}>＋ เพิ่มตัวแปร</button>
+            <button type="button" className="btn-add" style={{ margin: 0, background: '#7c3aed' }} onClick={addCustomSection}>＋ เพิ่ม Section</button>
+          </div>
           <div style={{ marginTop: '40px', padding: '24px', background: 'rgba(255,255,255,0.7)', border: '2px dashed #a855f7', borderRadius: '16px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '10px' }}>
               <h3 style={{ margin: 0, color: '#4c1d95', fontSize: '1.15rem', fontWeight: 700 }}>🧱 จัดการส่วนเสริม (Dynamic Blocks)</h3>
@@ -771,6 +780,14 @@ export default function ManageCodes() {
                               <option value="unitless">ตัวเลขไม่มีหน่วย (ทศนิยมละเอียด)</option>
                               <option value="cssvarlist">รายการ CSS Variables (เพิ่มได้)</option>
                             </select>
+
+                            <div style={{ marginTop: 8, padding: 8, borderRadius: 7, background: 'rgba(243,232,255,0.65)' }}>
+                              <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '.75rem', color: '#6b21a8', fontWeight: 600 }}>
+                                <input type="checkbox" checked={field.showEmptyFallback === true} onChange={e => handleUpdateBlockField(bIndex, fIndex, 'showEmptyFallback', e.target.checked)} />
+                                แสดงข้อความแทนค่าว่าง
+                              </label>
+                              {field.showEmptyFallback === true && <input type="text" value={field.emptyFallback ?? ''} onChange={e => handleUpdateBlockField(bIndex, fIndex, 'emptyFallback', e.target.value)} placeholder="ข้อความเมื่อยังไม่ได้กรอก" className="glass-input" style={{ padding: 7, fontSize: '.8rem', marginTop: 6, width: '100%', boxSizing: 'border-box' }} />}
+                            </div>
 
                             {field.type === 'cssvarlist' && (
                               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10, marginTop: 10, padding: 12, borderRadius: 8, background: 'rgba(243,232,255,0.65)', width: '100%', boxSizing: 'border-box' }}>

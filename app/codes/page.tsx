@@ -51,6 +51,10 @@ function renderDraftTemplate(code: CodeType, draft: CloudDraftPreview) {
     for (const field of sortedFields) {
       const key = field.variableName;
       const rawValue = fieldValues?.[key];
+      const rawIsEmpty = rawValue === undefined || rawValue === null || rawValue === '' ||
+        (Array.isArray(rawValue) && rawValue.length === 0) ||
+        (typeof rawValue === 'object' && !Array.isArray(rawValue) && typeof rawValue.url === 'string' && rawValue.url.trim() === '');
+      const emptyFallback = field.showEmptyFallback === true && rawIsEmpty ? String(field.emptyFallback ?? '') : null;
       const parentValue = fieldValues?.[field.conditionVar] === undefined
         ? fallbackValues?.[field.conditionVar] ?? ''
         : fieldValues?.[field.conditionVar];
@@ -66,20 +70,21 @@ function renderDraftTemplate(code: CodeType, draft: CloudDraftPreview) {
           ? `${image.zoom ?? 100}% ${image.zoomH ?? image.zoom ?? 100}%`
           : ['cover', 'contain', 'auto'].includes(image.sizeMode) ? image.sizeMode : image.sizeMode === 'px' ? `${image.zoom ?? 100}px` : `${image.zoom ?? 100}%`;
         const backgroundCss = isVisible && url ? `${cssUrl} ${position} / ${size}${image.repeat ? ` ${image.repeat}` : ''}` : '';
-        result = replaceTemplateValue(result, `${key}_CSS`, backgroundCss);
-        result = replaceTemplateValue(result, `${key}_URL`, isVisible ? url : '');
+        result = replaceTemplateValue(result, `${key}_CSS`, backgroundCss || (isVisible ? emptyFallback ?? '' : ''));
+        result = replaceTemplateValue(result, `${key}_URL`, isVisible ? (url || emptyFallback || '') : '');
         result = replaceTemplateValue(result, `${key}_POS`, isVisible && url ? position : '');
         result = replaceTemplateValue(result, `${key}_X`, isVisible && url ? image.posMode === 'keyword' ? image.kx : image.x ?? 50 : '');
         result = replaceTemplateValue(result, `${key}_Y`, isVisible && url ? image.posMode === 'keyword' ? image.ky : image.y ?? 50 : '');
         result = replaceTemplateValue(result, `${key}_ZOOM`, isVisible && url ? image.zoom ?? 100 : '');
         result = replaceTemplateValue(result, `${key}_SIZE`, isVisible && url ? size : '');
         result = replaceTemplateValue(result, `${key}_REPEAT`, isVisible && url ? image.repeat || 'no-repeat' : '');
-        result = replaceTemplateValue(result, key, isVisible ? url : '');
+        result = replaceTemplateValue(result, key, isVisible ? (url || emptyFallback || '') : '');
         continue;
       }
       let value = rawValue && typeof rawValue === 'object'
         ? (typeof rawValue.url === 'string' ? rawValue.url : '')
-        : rawValue === undefined || rawValue === null || rawValue === '' ? key : String(rawValue);
+        : rawValue === undefined || rawValue === null || rawValue === '' ? emptyFallback ?? key : String(rawValue);
+      if (rawIsEmpty && emptyFallback !== null) value = emptyFallback;
       if (!isVisible) value = '';
       if ((field.type === 'richtext' || field.type === 'roleplay') && typeof value === 'string') {
         value = value

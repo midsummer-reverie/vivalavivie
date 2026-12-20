@@ -1803,10 +1803,14 @@ const sharedDraftToken = searchParams?.get('share'); // รับค่าจา
 
     // 1) Dropdown ก่อน (ชื่อยาวก่อน กันชื่อซ้อนทับกัน เช่น TITLE กับ TITLE2)
     list.filter(f => f.type === 'dropdown').sort(byLenDesc).forEach(field => {
-      const val = values?.[field.variableName];
+      const rawVal = values?.[field.variableName];
+      const isVisible = checkConditionMatch(field, values, fields, fallbackValues);
+      const val = (rawVal === undefined || rawVal === null || rawVal === '') && field.showEmptyFallback === true
+        ? String(field.emptyFallback ?? '')
+        : rawVal;
       // ถ้าค่าเป็น string (รวมถึง "") ก็ให้แทนที่ไปเลย
       if (typeof val === 'string') {
-        out = rep(out, field.variableName, val);
+        out = rep(out, field.variableName, isVisible ? val : '');
       }
     });
 
@@ -1822,16 +1826,21 @@ const sharedDraftToken = searchParams?.get('share'); // รับค่าจา
     sorted.forEach(field => {
       const name: string = field.variableName;
       const isVisible = checkConditionMatch(field, values, fields, fallbackValues);
+      const rawValue = values?.[name];
+      const rawIsEmpty = rawValue === undefined || rawValue === null || rawValue === '' ||
+        (Array.isArray(rawValue) && rawValue.length === 0) ||
+        (typeof rawValue === 'object' && !Array.isArray(rawValue) && typeof rawValue.url === 'string' && rawValue.url.trim() === '');
+      const emptyFallback = field.showEmptyFallback === true && rawIsEmpty ? String(field.emptyFallback ?? '') : null;
 
       if (isImageField(field)) {
-        const imgData = makeImg(values?.[name]);
+        const imgData = makeImg(rawValue);
         const hasUrl = isVisible && !!imgData.url && imgData.url.trim() !== '';
         const urlCss = hasUrl ? imgToCss(imgData) : "";
         const plainUrl = hasUrl ? imgData.url.trim() : "";
 
         // แทนตัวแปรที่มี suffix ก่อนตัวแปรหลักเสมอ ไม่งั้น VAR_URL จะกลายเป็น "<url>_URL"
-        out = rep(out, `${name}_CSS`, urlCss);
-        out = rep(out, `${name}_URL`, plainUrl);
+        out = rep(out, `${name}_CSS`, hasUrl ? urlCss : (isVisible ? emptyFallback ?? '' : ''));
+        out = rep(out, `${name}_URL`, hasUrl ? plainUrl : (isVisible ? emptyFallback ?? '' : ''));
         out = rep(out, `${name}_POS`, hasUrl ? imgPosCss(imgData) : "");
         out = rep(out, `${name}_X`, hasUrl ? (imgData.posMode === 'keyword' ? imgData.kx : imgData.x) : "");
         out = rep(out, `${name}_Y`, hasUrl ? (imgData.posMode === 'keyword' ? imgData.ky : imgData.y) : "");
@@ -1843,21 +1852,22 @@ const sharedDraftToken = searchParams?.get('share'); // รับค่าจา
 
         out = out.replace(bgRegex(name), (m: string, wrap: string, pos: string) => {
           // มีตำแหน่ง/ขนาดต่อท้าย (เช่น 50% 50%/100% no-repeat, center/cover) → แทนทั้งชุดด้วยค่าที่ปรับ
-          if (pos) return hasUrl ? urlCss : "";
+          if (pos) return hasUrl ? urlCss : (isVisible ? emptyFallback ?? '' : '');
 
           if (field.type === 'image_url') {
-            if (!hasUrl) return "";
+            if (!hasUrl) return isVisible ? emptyFallback ?? '' : '';
             return wrap ? cssUrl(imgData.url) : urlCss; // url(VAR) เฉย ๆ → ใส่แค่ url('...')
           }
 
           // ชนิด image ที่ไม่มีตำแหน่งต่อท้าย (เช่น <img src="VAR">) → แทนชื่อเป็น URL เฉย ๆ
-          return m.replace(nameRe, () => plainUrl);
+          return m.replace(nameRe, () => hasUrl ? plainUrl : (isVisible ? emptyFallback ?? '' : ''));
         });
+        out = rep(out, name, hasUrl ? plainUrl : (isVisible ? emptyFallback ?? '' : ''));
 
       } else if (field.type === 'color' || field.type === 'gradient') {
         if (isVisible) {
           // ยังไม่กรอก = ไม่ใส่สี (ไม่มีสีตัวอย่าง)
-          out = rep(out, name, values?.[name] || "");
+          out = rep(out, name, rawIsEmpty ? emptyFallback ?? '' : values?.[name]);
         } else {
           out = rep(out, name, "");
         }
@@ -1867,11 +1877,11 @@ const sharedDraftToken = searchParams?.get('share'); // รับค่าจา
           let textVal = values?.[name];
           if (field.type === 'unitless') {
             const { defaultValue } = getUnitlessSettings(field);
-            textVal = textVal === undefined || textVal === null || textVal === '' ? String(defaultValue) : String(textVal);
+            textVal = rawIsEmpty ? (emptyFallback ?? String(defaultValue)) : String(textVal);
           } else if (field.type === 'cssvarlist') {
-            textVal = buildCssVarListStyle(field, textVal);
+            textVal = rawIsEmpty && emptyFallback !== null ? emptyFallback : buildCssVarListStyle(field, textVal);
           } else if (textVal === undefined || textVal === null || textVal === "") {
-            textVal = name;
+            textVal = emptyFallback ?? name;
           } else if (field.type === 'richtext' || field.type === 'roleplay') {
             textVal = isForPreview ? parseContent(textVal, true) : textVal;
           } else if (field.type === 'text' && isForPreview) {

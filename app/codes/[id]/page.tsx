@@ -399,11 +399,12 @@ const isImageField = (f: any) => f?.type === 'image' || f?.type === 'image_url';
 // ============================================================
 // 🖼️ ImageFieldEditor: ตัวปรับรูปภาพแบบกะทัดรัด (ใช้กับฟิลด์ image / image_url)
 // ============================================================
-function ImageFieldEditor({ field, val, onChange, resetTo }: {
+function ImageFieldEditor({ field, val, onChange, resetTo, emptyPlaceholder }: {
   field: any;
   val: any;
   onChange: (v: any) => void;
   resetTo: ImgData;
+  emptyPlaceholder?: string;
 }) {
   const d = makeImg(val);
   const set = (patch: Partial<ImgData>) => onChange({ ...d, ...patch });
@@ -478,7 +479,7 @@ function ImageFieldEditor({ field, val, onChange, resetTo }: {
         <button type="button" className="tool-btn img-reset" title="รีเซ็ต" onClick={() => onChange({ ...resetTo, url: d.url })}>↺ รีเซ็ต</button>
       </div>
 
-      <input type="url" className="glass-input" style={{ height: 30, padding: '4px 10px', fontSize: '0.85rem' }} placeholder="วางลิงก์รูปภาพ..." value={d.url} onChange={e => set({ url: e.target.value })} />
+      <input type="url" className="glass-input" style={{ height: 30, padding: '4px 10px', fontSize: '0.85rem' }} placeholder={emptyPlaceholder || 'วางลิงก์รูปภาพ...'} value={d.url} onChange={e => set({ url: e.target.value })} />
 
       {hasUrl && (
         <div className="img-row" style={{ alignItems: 'flex-start' }}>
@@ -1805,9 +1806,7 @@ const sharedDraftToken = searchParams?.get('share'); // รับค่าจา
     list.filter(f => f.type === 'dropdown').sort(byLenDesc).forEach(field => {
       const rawVal = values?.[field.variableName];
       const isVisible = checkConditionMatch(field, values, fields, fallbackValues);
-      const val = (rawVal === undefined || rawVal === null || rawVal === '') && field.showEmptyFallback === true
-        ? String(field.emptyFallback ?? '')
-        : rawVal;
+      const val = rawVal;
       // ถ้าค่าเป็น string (รวมถึง "") ก็ให้แทนที่ไปเลย
       if (typeof val === 'string') {
         out = rep(out, field.variableName, isVisible ? val : '');
@@ -1827,20 +1826,16 @@ const sharedDraftToken = searchParams?.get('share'); // รับค่าจา
       const name: string = field.variableName;
       const isVisible = checkConditionMatch(field, values, fields, fallbackValues);
       const rawValue = values?.[name];
-      const rawIsEmpty = rawValue === undefined || rawValue === null || rawValue === '' ||
-        (Array.isArray(rawValue) && rawValue.length === 0) ||
-        (typeof rawValue === 'object' && !Array.isArray(rawValue) && typeof rawValue.url === 'string' && rawValue.url.trim() === '');
-      const emptyFallback = field.showEmptyFallback === true && rawIsEmpty ? String(field.emptyFallback ?? '') : null;
 
       if (isImageField(field)) {
-        const imgData = makeImg(rawValue);
+        const imgData = makeImg(typeof rawValue === 'string' ? { url: rawValue } : rawValue);
         const hasUrl = isVisible && !!imgData.url && imgData.url.trim() !== '';
         const urlCss = hasUrl ? imgToCss(imgData) : "";
         const plainUrl = hasUrl ? imgData.url.trim() : "";
 
         // แทนตัวแปรที่มี suffix ก่อนตัวแปรหลักเสมอ ไม่งั้น VAR_URL จะกลายเป็น "<url>_URL"
-        out = rep(out, `${name}_CSS`, hasUrl ? urlCss : (isVisible ? emptyFallback ?? '' : ''));
-        out = rep(out, `${name}_URL`, hasUrl ? plainUrl : (isVisible ? emptyFallback ?? '' : ''));
+        out = rep(out, `${name}_CSS`, urlCss);
+        out = rep(out, `${name}_URL`, plainUrl);
         out = rep(out, `${name}_POS`, hasUrl ? imgPosCss(imgData) : "");
         out = rep(out, `${name}_X`, hasUrl ? (imgData.posMode === 'keyword' ? imgData.kx : imgData.x) : "");
         out = rep(out, `${name}_Y`, hasUrl ? (imgData.posMode === 'keyword' ? imgData.ky : imgData.y) : "");
@@ -1851,23 +1846,28 @@ const sharedDraftToken = searchParams?.get('share'); // รับค่าจา
         const nameRe = new RegExp(escapeRegex(name), 'i');
 
         out = out.replace(bgRegex(name), (m: string, wrap: string, pos: string) => {
+          // Keep authored CSS around a plain URL field (url(**IMAGE**) center/cover).
+          // The editor's image-position controls only apply when an image URL exists.
+          if (hasUrl && wrap) {
+            return m.replace(nameRe, () => plainUrl);
+          }
           // มีตำแหน่ง/ขนาดต่อท้าย (เช่น 50% 50%/100% no-repeat, center/cover) → แทนทั้งชุดด้วยค่าที่ปรับ
-          if (pos) return hasUrl ? urlCss : (isVisible ? emptyFallback ?? '' : '');
+          if (pos) return hasUrl ? urlCss : '';
 
           if (field.type === 'image_url') {
-            if (!hasUrl) return isVisible ? emptyFallback ?? '' : '';
+            if (!hasUrl) return '';
             return wrap ? cssUrl(imgData.url) : urlCss; // url(VAR) เฉย ๆ → ใส่แค่ url('...')
           }
 
           // ชนิด image ที่ไม่มีตำแหน่งต่อท้าย (เช่น <img src="VAR">) → แทนชื่อเป็น URL เฉย ๆ
-          return m.replace(nameRe, () => hasUrl ? plainUrl : (isVisible ? emptyFallback ?? '' : ''));
+          return m.replace(nameRe, () => hasUrl ? plainUrl : '');
         });
-        out = rep(out, name, hasUrl ? plainUrl : (isVisible ? emptyFallback ?? '' : ''));
+        out = rep(out, name, hasUrl ? plainUrl : '');
 
       } else if (field.type === 'color' || field.type === 'gradient') {
         if (isVisible) {
           // ยังไม่กรอก = ไม่ใส่สี (ไม่มีสีตัวอย่าง)
-          out = rep(out, name, rawIsEmpty ? emptyFallback ?? '' : values?.[name]);
+          out = rep(out, name, values?.[name] || '');
         } else {
           out = rep(out, name, "");
         }
@@ -1877,11 +1877,11 @@ const sharedDraftToken = searchParams?.get('share'); // รับค่าจา
           let textVal = values?.[name];
           if (field.type === 'unitless') {
             const { defaultValue } = getUnitlessSettings(field);
-            textVal = rawIsEmpty ? (emptyFallback ?? String(defaultValue)) : String(textVal);
+            textVal = textVal === undefined || textVal === null || textVal === '' ? String(defaultValue) : String(textVal);
           } else if (field.type === 'cssvarlist') {
-            textVal = rawIsEmpty && emptyFallback !== null ? emptyFallback : buildCssVarListStyle(field, textVal);
+            textVal = buildCssVarListStyle(field, textVal);
           } else if (textVal === undefined || textVal === null || textVal === "") {
-            textVal = emptyFallback ?? name;
+            textVal = name;
           } else if (field.type === 'richtext' || field.type === 'roleplay') {
             textVal = isForPreview ? parseContent(textVal, true) : textVal;
           } else if (field.type === 'text' && isForPreview) {
@@ -2239,7 +2239,7 @@ const sharedDraftToken = searchParams?.get('share'); // รับค่าจา
           <label className="field-label">{field.label}</label>
           <div style={{ display: 'flex', gap: '10px' }}>
             <input type="color" style={{ width: '40px', height: '36px', border: 'none', cursor: 'pointer', borderRadius: '6px' }} value={pickerVal} onChange={e => onChange(e.target.value)} />
-            <input type="text" className="glass-input" placeholder={`เช่น ${fallbackCol}`} value={val || ''} onChange={e => onChange(e.target.value)} />
+            <input type="text" className="glass-input" placeholder={field.showEmptyFallback === true && field.emptyFallback ? field.emptyFallback : `เช่น ${fallbackCol}`} value={val || ''} onChange={e => onChange(e.target.value)} />
             {val ? <button className="tool-btn" onClick={() => onChange('')} title="ล้างสี" style={{ flexShrink: 0, height: '36px', padding: '0 10px' }}>ล้าง</button> : null}
           </div>
         </div>
@@ -2258,6 +2258,7 @@ const sharedDraftToken = searchParams?.get('share'); // รับค่าจา
           val={val}
           onChange={onChange}
           resetTo={detectImgDefaults(srcHtml || '', field.variableName)}
+          emptyPlaceholder={field.showEmptyFallback === true ? field.emptyFallback : ''}
         />
       );
     }
@@ -2368,7 +2369,7 @@ const sharedDraftToken = searchParams?.get('share'); // รับค่าจา
                 )}
               </div>
             )}
-            <textarea ref={el => { textareaRefs.current[refKey] = el; }} className="editor-textarea custom-scrollbar" placeholder={`พิมพ์${field.label}ที่นี่...`} value={textVal} onChange={e => { onChange(e.target.value); autoResize(e.target); }} onSelect={() => updateSelection(refKey)} onKeyUp={() => updateSelection(refKey)} onMouseUp={() => updateSelection(refKey)} />
+            <textarea ref={el => { textareaRefs.current[refKey] = el; }} className="editor-textarea custom-scrollbar" placeholder={field.showEmptyFallback === true && field.emptyFallback ? field.emptyFallback : `พิมพ์${field.label}ที่นี่...`} value={textVal} onChange={e => { onChange(e.target.value); autoResize(e.target); }} onSelect={() => updateSelection(refKey)} onKeyUp={() => updateSelection(refKey)} onMouseUp={() => updateSelection(refKey)} />
           </div>
           {isRp && <div className="word-count">📊 จำนวนคำ: {countWords(textVal)} คำ</div>}
         </div>
@@ -2406,7 +2407,7 @@ const sharedDraftToken = searchParams?.get('share'); // รับค่าจา
               ref={el => { textareaRefs.current[refKey] = el; }}
               type="text"
               className="glass-input"
-              placeholder={`ระบุ${field.label}...`}
+              placeholder={field.showEmptyFallback === true && field.emptyFallback ? field.emptyFallback : `ระบุ${field.label}...`}
               value={val || ""}
               onChange={e => onChange(e.target.value)}
               onSelect={() => updateSelection(refKey)}
@@ -2415,7 +2416,7 @@ const sharedDraftToken = searchParams?.get('share'); // รับค่าจา
             />
           </>
         ) : (
-          <input type="text" className="glass-input" placeholder={`ระบุ${field.label}...`} value={val || ""} onChange={e => onChange(e.target.value)} />
+          <input type="text" className="glass-input" placeholder={field.showEmptyFallback === true && field.emptyFallback ? field.emptyFallback : `ระบุ${field.label}...`} value={val || ""} onChange={e => onChange(e.target.value)} />
         )}
       </div>
     );

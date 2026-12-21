@@ -1853,11 +1853,6 @@ const sharedDraftToken = searchParams?.get('share'); // รับค่าจา
         const nameRe = new RegExp(escapeRegex(name), 'i');
 
         out = out.replace(bgRegex(name), (m: string, wrap: string, pos: string) => {
-          // Keep authored CSS around a plain URL field (url(**IMAGE**) center/cover).
-          // The editor's image-position controls only apply when an image URL exists.
-          if (hasUrl && wrap) {
-            return m.replace(nameRe, () => plainUrl);
-          }
           // มีตำแหน่ง/ขนาดต่อท้าย (เช่น 50% 50%/100% no-repeat, center/cover) → แทนทั้งชุดด้วยค่าที่ปรับ
           if (pos) return hasUrl ? urlCss : '';
 

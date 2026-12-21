@@ -50,7 +50,12 @@ function renderDraftTemplate(code: CodeType, draft: CloudDraftPreview) {
 
     for (const field of sortedFields) {
       const key = field.variableName;
-      const rawValue = fieldValues?.[key];
+      const storedValue = fieldValues?.[key];
+      const valueIsEmpty = storedValue === undefined || storedValue === null || storedValue === '' ||
+        (Array.isArray(storedValue) && storedValue.length === 0) ||
+        (typeof storedValue === 'object' && !Array.isArray(storedValue) && typeof storedValue.url === 'string' && storedValue.url.trim() === '');
+      const configuredFallback = field.showEmptyFallback === true ? String(field.emptyFallback ?? '') : '';
+      const rawValue = valueIsEmpty && configuredFallback ? configuredFallback : storedValue;
       const rawIsEmpty = rawValue === undefined || rawValue === null || rawValue === '' ||
         (Array.isArray(rawValue) && rawValue.length === 0) ||
         (typeof rawValue === 'object' && !Array.isArray(rawValue) && typeof rawValue.url === 'string' && rawValue.url.trim() === '');

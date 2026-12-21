@@ -1804,7 +1804,9 @@ const sharedDraftToken = searchParams?.get('share'); // รับค่าจา
 
     // 1) Dropdown ก่อน (ชื่อยาวก่อน กันชื่อซ้อนทับกัน เช่น TITLE กับ TITLE2)
     list.filter(f => f.type === 'dropdown').sort(byLenDesc).forEach(field => {
-      const rawVal = values?.[field.variableName];
+      const rawVal = values?.[field.variableName] === undefined || values?.[field.variableName] === null || values?.[field.variableName] === ''
+        ? (field.showEmptyFallback === true ? String(field.emptyFallback ?? '') : values?.[field.variableName])
+        : values?.[field.variableName];
       const isVisible = checkConditionMatch(field, values, fields, fallbackValues);
       const val = rawVal;
       // ถ้าค่าเป็น string (รวมถึง "") ก็ให้แทนที่ไปเลย
@@ -1825,7 +1827,12 @@ const sharedDraftToken = searchParams?.get('share'); // รับค่าจา
     sorted.forEach(field => {
       const name: string = field.variableName;
       const isVisible = checkConditionMatch(field, values, fields, fallbackValues);
-      const rawValue = values?.[name];
+      const storedValue = values?.[name];
+      const valueIsEmpty = storedValue === undefined || storedValue === null || storedValue === '' ||
+        (Array.isArray(storedValue) && storedValue.length === 0) ||
+        (typeof storedValue === 'object' && !Array.isArray(storedValue) && typeof storedValue.url === 'string' && storedValue.url.trim() === '');
+      const configuredFallback = field.showEmptyFallback === true ? String(field.emptyFallback ?? '') : '';
+      const rawValue = valueIsEmpty && configuredFallback ? configuredFallback : storedValue;
 
       if (isImageField(field)) {
         const imgData = makeImg(typeof rawValue === 'string' ? { url: rawValue } : rawValue);
@@ -2044,6 +2051,9 @@ const sharedDraftToken = searchParams?.get('share'); // รับค่าจา
   };
 
   const renderFieldUI = (field: any, val: any, onChange: (v: any) => void, refKey: string, allValues: any, contextFields: any[]) => {
+      const configuredEmptyText = field.showEmptyFallback === true ? String(field.emptyFallback ?? '') : '';
+    const fieldIsEmpty = val === undefined || val === null || val === '' || (typeof val === 'object' && !Array.isArray(val) && !val.url);
+    const displayText = fieldIsEmpty && configuredEmptyText ? configuredEmptyText : val;
     
     if (!checkConditionMatch(field, allValues, contextFields, fieldValues)) {
       return null; 
@@ -2055,7 +2065,7 @@ const sharedDraftToken = searchParams?.get('share'); // รับค่าจา
       // 🔧 แก้ปัญหา Placeholder: 
       // ถ้า val เป็น undefined/null จะใช้ "__PLACEHOLDER__" เพื่อโชว์บรรทัด '-- เลือก...'
       // ถ้าผู้ใช้เลือกชอยส์ "ซ่อน=" (ซึ่งทำให้ val="") มันจะไม่โดนมองข้าม
-      const currentVal = val !== undefined && val !== null ? val : "__PLACEHOLDER__";
+      const currentVal = val !== undefined && val !== null ? val : (configuredEmptyText || "__PLACEHOLDER__");
 
       return (
         <div key={refKey} className="field-group">
@@ -2077,7 +2087,7 @@ const sharedDraftToken = searchParams?.get('share'); // รับค่าจา
     // ระบบ Gradient (Linear / Radial)
     if (field.type === 'gradient') {
       const fallbackCol = getFallbackColor(field);
-      let currentVal = val || fallbackCol;
+      let currentVal = displayText || fallbackCol;
       
       if (!currentVal || (!currentVal.includes('gradient') && !currentVal.startsWith('#') && !currentVal.startsWith('rgb') && !currentVal.startsWith('hsl'))) {
           currentVal = field.options || 'linear-gradient(90deg, #d8b4fe, #bae6fd)';
@@ -2146,7 +2156,7 @@ const sharedDraftToken = searchParams?.get('share'); // รับค่าจา
               type="text" 
               className="glass-input" 
               placeholder={`เช่น linear-gradient(90deg, #000, #fff)`} 
-              value={val || ''} 
+              value={displayText || ''}
               onChange={e => onChange(e.target.value)} 
             />
             {val ? <button className="tool-btn" onClick={() => onChange('')} title="ล้างสี" style={{ flexShrink: 0, height: '36px', padding: '0 10px' }}>ล้าง</button> : null}
@@ -2239,7 +2249,7 @@ const sharedDraftToken = searchParams?.get('share'); // รับค่าจา
           <label className="field-label">{field.label}</label>
           <div style={{ display: 'flex', gap: '10px' }}>
             <input type="color" style={{ width: '40px', height: '36px', border: 'none', cursor: 'pointer', borderRadius: '6px' }} value={pickerVal} onChange={e => onChange(e.target.value)} />
-            <input type="text" className="glass-input" placeholder={field.showEmptyFallback === true && field.emptyFallback ? field.emptyFallback : `เช่น ${fallbackCol}`} value={val || ''} onChange={e => onChange(e.target.value)} />
+            <input type="text" className="glass-input" placeholder={`เช่น ${fallbackCol}`} value={displayText || ''} onChange={e => onChange(e.target.value)} />
             {val ? <button className="tool-btn" onClick={() => onChange('')} title="ล้างสี" style={{ flexShrink: 0, height: '36px', padding: '0 10px' }}>ล้าง</button> : null}
           </div>
         </div>
@@ -2255,7 +2265,7 @@ const sharedDraftToken = searchParams?.get('share'); // รับค่าจา
         <ImageFieldEditor
           key={refKey}
           field={field}
-          val={val}
+          val={fieldIsEmpty && configuredEmptyText ? { url: configuredEmptyText } : val}
           onChange={onChange}
           resetTo={detectImgDefaults(srcHtml || '', field.variableName)}
           emptyPlaceholder={field.showEmptyFallback === true ? field.emptyFallback : ''}
@@ -2265,7 +2275,7 @@ const sharedDraftToken = searchParams?.get('share'); // รับค่าจา
 
     if (field.type === 'richtext' || field.type === 'roleplay') {
       const isRp = field.type === 'roleplay';
-      const textVal: string = val ?? "";
+      const textVal: string = displayText ?? "";
       const templateFieldKey = `${refKey}:${field.variableName}`;
 
       return (
@@ -2381,16 +2391,16 @@ const sharedDraftToken = searchParams?.get('share'); // รับค่าจา
         <DimensionFieldEditor
           key={refKey}
           field={field}
-          val={val}
+          val={displayText}
           onChange={onChange}
         />
       );
     }
     if (field.type === 'unitless') {
-      return <UnitlessFieldEditor key={refKey} field={field} val={val} onChange={onChange} />;
+      return <UnitlessFieldEditor key={refKey} field={field} val={displayText} onChange={onChange} />;
     }
     if (field.type === 'cssvarlist') {
-      return <CssVarListFieldEditor key={refKey} field={field} val={val} onChange={onChange} />;
+      return <CssVarListFieldEditor key={refKey} field={field} val={displayText} onChange={onChange} />;
     }
     return (
       <div key={refKey} className="field-group">
@@ -2407,8 +2417,8 @@ const sharedDraftToken = searchParams?.get('share'); // รับค่าจา
               ref={el => { textareaRefs.current[refKey] = el; }}
               type="text"
               className="glass-input"
-              placeholder={field.showEmptyFallback === true && field.emptyFallback ? field.emptyFallback : `ระบุ${field.label}...`}
-              value={val || ""}
+              placeholder={`ระบุ${field.label}...`}
+              value={displayText || ""}
               onChange={e => onChange(e.target.value)}
               onSelect={() => updateSelection(refKey)}
               onKeyUp={() => updateSelection(refKey)}
@@ -2416,7 +2426,7 @@ const sharedDraftToken = searchParams?.get('share'); // รับค่าจา
             />
           </>
         ) : (
-          <input type="text" className="glass-input" placeholder={field.showEmptyFallback === true && field.emptyFallback ? field.emptyFallback : `ระบุ${field.label}...`} value={val || ""} onChange={e => onChange(e.target.value)} />
+          <input type="text" className="glass-input" placeholder={`ระบุ${field.label}...`} value={displayText || ""} onChange={e => onChange(e.target.value)} />
         )}
       </div>
     );
